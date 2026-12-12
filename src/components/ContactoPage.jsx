@@ -81,7 +81,7 @@ export default function ContactoPage() {
 
       {mensajeExito && (
         <div className="alert alert-success mb-4" role="alert">
-          ¡Gracias por contactarnos! Tu mensaje ha sido enviado con éxito.
+          Formulario validado correctamente. Esta versión de demostración no envía mensajes a un servidor.
         </div>
       )}
 
@@ -92,6 +92,7 @@ export default function ContactoPage() {
             type="text"
             className={getClass('nombre')}
             id="nombre"
+                autoComplete="given-name"
             value={formData.nombre}
             onChange={handleChange}
           />
@@ -104,6 +105,7 @@ export default function ContactoPage() {
             type="text"
             className={getClass('apellido')}
             id="apellido"
+                autoComplete="family-name"
             value={formData.apellido}
             onChange={handleChange}
           />
@@ -116,6 +118,7 @@ export default function ContactoPage() {
             type="tel"
             className={getClass('telefono')}
             id="telefono"
+                autoComplete="tel"
             placeholder="+56912345678"
             value={formData.telefono}
             onChange={handleChange}
@@ -129,6 +132,7 @@ export default function ContactoPage() {
             type="email"
             className={getClass('email')}
             id="email"
+                autoComplete="email"
             placeholder="ejemplo@correo.com"
             value={formData.email}
             onChange={handleChange}

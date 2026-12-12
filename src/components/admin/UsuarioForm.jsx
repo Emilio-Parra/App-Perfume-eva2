@@ -3,14 +3,14 @@ import { validarRut, validarCorreo } from '../../utils/validaciones';
 
 const VACIO = { rut: '', nombre: '', apellido: '', correo: '', pass: '', rol: 'cliente', fechaNac: '', direccion: '' };
 
-export const validarUsuario = (d, esNuevo) => {
+export const validarUsuario = (d, esNuevo, inicial = null) => {
   const e = {};
   const rut = d.rut.trim().toUpperCase();
-  if (!rut || rut.length < 7 || rut.length > 9 || !validarRut(rut))
+  if ((esNuevo || inicial?.rut || rut) && (!rut || rut.length < 7 || rut.length > 9 || !validarRut(rut)))
     e.rut = 'RUN inválido. Sin puntos ni guion (Ej: 19011022K).';
-  if (!d.nombre.trim() || d.nombre.length > 50) e.nombre = 'Obligatorio, máximo 50 caracteres.';
-  if (!d.apellido.trim() || d.apellido.length > 100) e.apellido = 'Obligatorio, máximo 100 caracteres.';
-  if (!validarCorreo(d.correo.trim())) e.correo = 'Solo @duoc.cl, @profesor.duoc.cl o @gmail.com (máx. 100).';
+  if (((esNuevo || inicial?.nombre) && !d.nombre.trim()) || d.nombre.length > 50) e.nombre = 'Obligatorio, máximo 50 caracteres.';
+  if (((esNuevo || inicial?.apellido) && !d.apellido.trim()) || d.apellido.length > 100) e.apellido = 'Obligatorio, máximo 100 caracteres.';
+  if ((esNuevo || d.correo.trim().toLowerCase() !== inicial?.correo?.toLowerCase()) && !validarCorreo(d.correo.trim())) e.correo = 'Solo @duoc.cl, @profesor.duoc.cl o @gmail.com (máx. 100).';
   const pass = d.pass.trim();
   if ((esNuevo || pass) && (pass.length < 4 || pass.length > 10))
     e.pass = 'La contraseña debe tener entre 4 y 10 caracteres.';
@@ -21,14 +21,14 @@ export const validarUsuario = (d, esNuevo) => {
 export function UsuarioForm({ inicial, errorExterno, onGuardar, onCancelar }) {
   const esNuevo = !inicial;
   // Al editar no se precarga la contraseña: en blanco = no cambiarla
-  const [datos, setDatos] = useState(inicial ? { ...VACIO, ...inicial, pass: '' } : VACIO);
+  const [datos, setDatos] = useState(() => inicial ? { ...VACIO, ...Object.fromEntries(Object.entries(inicial).map(([k, v]) => [k, v ?? ''])), pass: '' } : { ...VACIO });
   const [errores, setErrores] = useState({});
 
   const cambiar = (e) => setDatos((prev) => ({ ...prev, [e.target.name]: e.target.value }));
 
   const enviar = (e) => {
     e.preventDefault();
-    const err = validarUsuario(datos, esNuevo);
+    const err = validarUsuario(datos, esNuevo, inicial);
     setErrores(err);
     if (Object.keys(err).length) return;
     const limpio = {
@@ -62,7 +62,7 @@ export function UsuarioForm({ inicial, errorExterno, onGuardar, onCancelar }) {
     <form onSubmit={enviar} noValidate className="card border-0 shadow-sm p-4">
       {errorExterno && <div className="alert alert-danger py-2" role="alert">{errorExterno}</div>}
       <div className="row g-3">
-        {campo('rut', 'RUN', { placeholder: '19011022K' })}
+        {campo('rut', !esNuevo && !inicial?.rut ? 'RUN (pendiente, opcional)' : 'RUN', { placeholder: '19011022K' })}
         {campo('correo', 'Correo', { type: 'email' })}
         {campo('nombre', 'Nombres')}
         {campo('apellido', 'Apellidos')}

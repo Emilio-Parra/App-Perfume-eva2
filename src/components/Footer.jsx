@@ -38,16 +38,12 @@ export const Footer = ({ onNavegar }) => {
               <li><a href="#blog" onClick={(e) => ir(e, 'blog')}>Blog</a></li>
               <li><a href="#tiendas" onClick={(e) => ir(e, 'tiendas')}>Nuestras Tiendas</a></li>
               <li><a href="#contacto" onClick={(e) => ir(e, 'contacto')}>Contacto</a></li>
-              <li><a href="#terminos">Términos y Condiciones</a></li>
             </ul>
           </div>
           <div className="footer-col footer-newsletter">
-            <h4>Boletín</h4>
-            <p>Suscríbete para recibir ofertas exclusivas.</p>
-            <form className="newsletter-form" onSubmit={(e) => e.preventDefault()}>
-              <input type="email" placeholder="Tu email..." />
-              <button type="submit">➔</button>
-            </form>
+            <h4>¿Necesitas ayuda?</h4>
+            <p>Consulta información sobre nuestros perfumes y envíos.</p>
+            <a href="#contacto" className="btn btn-outline-warning btn-sm" onClick={(e) => ir(e, 'contacto')}>Ir a contacto</a>
           </div>
         </div>
         <div className="footer-bottom text-center">

@@ -4,7 +4,6 @@ import {
   screen,
   fireEvent,
   cleanup,
-  act,
 } from '@testing-library/react';
 
 import { LoginPage } from '../components/LoginPage';
@@ -109,51 +108,25 @@ describe('components/LoginPage - autenticación con Spring Boot', () => {
     });
 
     const onLoginSuccess = jasmine.createSpy('onLoginSuccess');
+    // Capturar únicamente el temporizador de navegación del login.
+    const temporizadorOriginal = window.setTimeout.bind(window);
+    let navegar;
+    spyOn(window, 'setTimeout').and.callFake((callback, ms, ...args) => {
+      if (ms === 1200) { navegar = callback; return 0; }
+      return temporizadorOriginal(callback, ms, ...args);
+    });
 
-    jasmine.clock().install();
-
-    try {
-      render(
-        <LoginPage onLoginSuccess={onLoginSuccess} />
-      );
-
-      await act(async () => {
-        escribir('ana@duoc.cl', 'abcd');
-      });
-
-      expect(
-        screen.getByText(/sesión iniciada con éxito/i)
-      ).toBeTruthy();
-
-      const sesionGuardada = JSON.parse(
-        localStorage.getItem('usuario_actual') || 'null'
-      );
-
-      expect(sesionGuardada).toEqual(
-        jasmine.objectContaining({
-          id: 7,
-          correo: 'ana@duoc.cl',
-          rol: 'cliente',
-          token: 'jwt-falso-para-pruebas',
-          refreshToken: 'refresh-falso-para-pruebas',
-        })
-      );
-
-      expect(window.fetch).toHaveBeenCalledWith(
-        '/api/v1/usuarios/login',
-        jasmine.objectContaining({
-          method: 'POST',
-        })
-      );
-
-      // Simular los 1200 ms de espera del login.
-      jasmine.clock().tick(1201);
-
-      expect(onLoginSuccess).toHaveBeenCalledOnceWith(
-        usuarioBackend
-      );
-    } finally {
-      jasmine.clock().uninstall();
-    }
+    render(<LoginPage onLoginSuccess={onLoginSuccess} />);
+    escribir('ana@duoc.cl', 'abcd');
+    expect(await screen.findByText(/sesión iniciada con éxito/i)).toBeTruthy();
+    const sesionGuardada = JSON.parse(localStorage.getItem('usuario_actual') || 'null');
+    expect(sesionGuardada).toEqual(jasmine.objectContaining({
+      id: 7, correo: 'ana@duoc.cl', rol: 'cliente',
+      token: 'jwt-falso-para-pruebas', refreshToken: 'refresh-falso-para-pruebas',
+    }));
+    expect(window.fetch).toHaveBeenCalledWith('/api/v1/usuarios/login', jasmine.objectContaining({ method: 'POST' }));
+    expect(typeof navegar).toBe('function');
+    navegar();
+    expect(onLoginSuccess).toHaveBeenCalledOnceWith(usuarioBackend);
   });
 });

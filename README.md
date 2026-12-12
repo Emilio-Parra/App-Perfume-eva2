@@ -20,7 +20,7 @@ Este repositorio contiene **solo el frontend**, desarrollado con **React, Vite, 
 | Interfaz | React 19 + JavaScript | Construir las pantallas de la tienda |
 | Entorno de desarrollo | Vite 8 | Iniciar la página y compilar el frontend |
 | Estilos | Bootstrap 5 + React Bootstrap | Diseño y componentes visuales |
-| Navegación | React Router | Cambiar entre las vistas |
+| Navegación | Estados de React (`App.jsx`) | Cambiar entre las vistas |
 | Comunicación | API REST versionada (`/api/v1/...`) | Obtener y enviar datos al backend |
 | Servidor | Java 21+ y Spring Boot | Procesar usuarios, productos, pedidos y administración |
 | Base de datos | MySQL | Guardar productos, categorías, cuentas y compras |
@@ -31,7 +31,7 @@ Este repositorio contiene **solo el frontend**, desarrollado con **React, Vite, 
 
 Necesitamos:
 
-- **Node.js 22.12 o superior** y npm para el frontend (requisito de Vite 8 según el `package-lock.json`).
+- **Node.js y npm**: se recomienda Node.js 22.22.2 o una versión compatible más reciente (por ejemplo, Node 24.15.0 o superior de la rama 24), para cubrir Vite 8 y las dependencias de pruebas jsdom del `package-lock.json`.
 - **Java JDK 21 o superior** para el backend.
 - **MySQL Server** y **MySQL Workbench** para la base de datos.
 - **Git** para clonar y actualizar los repositorios.
@@ -119,7 +119,7 @@ Este SQL crea una cuenta MySQL de práctica llamada `tienda_app`. **`Root1234` e
 4. Presionar **Test Connection**. Si todo está bien, aparecerá `Successfully made the MySQL connection`.
 5. Guardar y abrir **Tienda Perfumes**.
 
-**No creen las tablas manualmente ni importen el archivo SQL:** eso lo hace el backend al iniciarse por primera vez.
+**No creen las tablas manualmente ni importen el archivo SQL:** eso lo hace el backend al iniciarse por primera vez. Tampoco es necesario ejecutar una migración manual del RUN: el backend actualizado la comprueba y realiza automáticamente cuando corresponde.
 
 ## 5. Iniciar el backend (antes que el frontend)
 
@@ -127,7 +127,7 @@ Abrir una primera ventana de VS Code en la carpeta **`App-Perfume-Backend`**, la
 
 Abrir **Terminal → New Terminal** y ejecutar:
 
-**Inicio de sesión con Google (también en los PC del instituto):** antes de iniciar Spring Boot, configura el Client ID en **esta misma terminal del BACKEND**. Debes repetir esta línea cada vez que abras una terminal nueva para arrancar el servidor; no hace falta reinstalar Google ni crear otro proyecto en Google Cloud.
+**Inicio de sesión con Google (también en los PC del instituto):** antes de iniciar Spring Boot, configura el Client ID público en **esta misma terminal del BACKEND**. Debes repetir la primera línea cada vez que abras una terminal nueva. El acceso actual utiliza Google Identity Services y solo los permisos básicos de identidad; no requiere `GOOGLE_CLIENT_SECRET`, `GOOGLE_ORIGIN` ni configurar People API para iniciar sesión. No hace falta crear otro proyecto en Google Cloud.
 
 ```powershell
 $env:GOOGLE_CLIENT_ID = "94975653203-jvn7a69uau90scm9c1gu2uk5sh5e3sq2.apps.googleusercontent.com"
@@ -148,6 +148,8 @@ Cuando aparezcan las preguntas, utilizar estas respuestas **en la primera ejecuc
 
 En los siguientes inicios, si el administrador **ya existe en esa misma base de datos**, pueden dejar vacía la segunda pregunta y presionar Enter. Si la tabla `administradores` está vacía, **no deben dejarla vacía en el primer inicio**, porque la cuenta no se creará.
 
+El script crea o reutiliza una clave JWT local en `.env.jwt.local` del backend. No deben copiarla a otros PC ni subirla a GitHub.
+
 Cuando aparezca `Tomcat started on port 8080` y `Started PerfumesApplication`, el backend está iniciado. **Dejar abierta esta terminal**.
 
 Pueden comprobarlo entrando a http://localhost:8080/api/v1/productos: debería aparecer una lista JSON con los productos.
@@ -159,6 +161,7 @@ Al iniciar sobre una base nueva, Spring Boot:
 1. Crea las tablas de MySQL mediante Hibernate.
 2. Carga **27 perfumes y 3 categorías** desde el catálogo inicial, cuando `productos` está vacío.
 3. Crea el administrador inicial cuando se le proporciona la contraseña y todavía no existe la cuenta.
+4. Comprueba mediante `MigracionRunConfig.java` si el RUN admite valores `NULL` y, si es necesario, actualiza la columna de una base MySQL antigua sin eliminar usuarios ni perder el índice único.
 
 Si ya hay productos, **no los vuelve a importar ni duplica el catálogo**. Cada integrante trabaja con su propia base de datos local; las compras realizadas en otro PC no se transfieren por GitHub.
 
@@ -182,9 +185,11 @@ Abrir **Terminal → New Terminal** y ejecutar, uno por uno:
 VITE_GOOGLE_CLIENT_ID=94975653203-jvn7a69uau90scm9c1gu2uk5sh5e3sq2.apps.googleusercontent.com
 ```
 
-Hazlo **antes de `npm run dev`**. Reinicia Vite si ya estaba abierto. El archivo `.env.google.example` de GitHub sirve de referencia, pero Vite lee `.env.local`. El origen autorizado de Google Cloud es `http://localhost:5173`.
+Hazlo **antes de `npm run dev`**. Reinicia Vite si ya estaba abierto. El archivo `.env.google.example` de GitHub sirve de referencia, pero Vite lee `.env.local`. Si no existe `.env.local`, puedes crearlo con `Copy-Item .\.env.google.example .\.env.local` desde PowerShell. No sobrescribas un archivo existente; revisa su contenido y actualiza solo la variable. El origen autorizado de Google Cloud es `http://localhost:5173`. El Client ID es público; nunca agregues un Client Secret al frontend.
 
-**Al probar en una base MySQL nueva:** primero registra tu cuenta de Gmail en la tienda usando el formulario normal; luego cierra sesión y usa **Acceder con Google**. La cuenta también debe estar autorizada como usuario de prueba en Google Cloud mientras la aplicación esté en modo de prueba.
+**Al probar en una base MySQL nueva:** pulsa **Acceder con Google** y selecciona una cuenta Gmail o una cuenta institucional de Google Workspace admitida. El backend verifica la credencial de Google, recupera la cuenta existente o crea automáticamente un usuario con rol `cliente` y devuelve los JWT de la tienda. No es necesario registrarse antes ni completar un formulario adicional. El RUN y los datos personales que falten quedan vacíos; la dirección, región y comuna se solicitan al comprar. El administrador sigue iniciando sesión por el acceso tradicional.
+
+**Configuración de Google Cloud (solo para el responsable del proyecto):** utilizar el cliente OAuth web existente, con público Externo y origen JavaScript autorizado `http://localhost:5173`. El flujo actual solicita únicamente `openid`, `email` y `profile`; no solicita dirección ni fecha de nacimiento. No hay que agregar cada correo a la lista de usuarios de prueba para este acceso básico. Las políticas de una organización pueden restringir algunas cuentas institucionales. No subir secretos de cliente a GitHub.
 
 ```powershell
 npm install
@@ -194,7 +199,7 @@ npm run dev
 - `npm install` instala las dependencias del frontend. Normalmente basta con hacerlo la primera vez o cuando cambien las dependencias.
 - `npm run dev` levanta Vite, que mostrará una dirección como **http://localhost:5173/**.
 
-Abrir esa dirección en Chrome. Si Vite usa otro puerto, usar la URL que muestre la terminal.
+Abrir esa dirección en Chrome. Para probar el acceso con Google, utilizar `http://localhost:5173`; si Vite usa otro puerto, liberar el 5173 o autorizar explícitamente el nuevo origen en Google Cloud y revisar CORS del backend.
 
 **No cierren ninguna de las dos terminales** mientras utilicen la tienda: una mantiene el backend en el puerto 8080 y la otra el frontend en el 5173.
 
@@ -208,6 +213,8 @@ Abrir esa dirección en Chrome. Si Vite usa otro puerto, usar la URL que muestre
 | Iniciar frontend | `App-Perfume-eva2` | `npm run dev` |
 | Compilar frontend | `App-Perfume-eva2` | `npm run build` |
 | Vista previa de la compilación | `App-Perfume-eva2` | `npm run preview` |
+| Pruebas Jasmine y Karma (Chrome) | `App-Perfume-eva2` | `npm test` |
+| Pruebas Jasmine y Karma (jsdom) | `App-Perfume-eva2` | `npm run test:jsdom` |
 | Revisar código con el linter | `App-Perfume-eva2` | `npm run lint` |
 | Iniciar backend en Windows | `App-Perfume-Backend` | `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\iniciar-backend.ps1` |
 | Iniciar backend con Maven Wrapper (avanzado) | `App-Perfume-Backend` | `.\mvnw.cmd spring-boot:run` (requiere tener configuradas las variables de entorno) |
@@ -267,7 +274,7 @@ Por eso no basta con abrir solo React: si Spring Boot está detenido, pueden ver
 
 - Consultar perfumes y sus imágenes, precios, descuentos, descripciones y stock.
 - Filtrar productos por categoría (árabe, nicho y diseñador) y otras opciones disponibles en la interfaz.
-- Registrar una cuenta e iniciar sesión.
+- Registrar una cuenta e iniciar sesión con correo y contraseña o mediante Google, con creación automática de cuentas nuevas.
 - Agregar productos al carrito, revisar cantidades y completar datos de envío.
 - Realizar un **pedido simulado** y consultar el comprobante correspondiente.
 
@@ -292,10 +299,10 @@ Por eso no basta con abrir solo React: si Spring Boot está detenido, pueden ver
 
 ### Autenticación con JWT
 
-Al iniciar sesión, el backend devuelve un **token JWT** (válido por 2 horas) que se guarda junto con el usuario en `localStorage` (`usuario_actual`).
+Al iniciar sesión, el backend devuelve un **access token JWT** (válido por 2 horas) y un **refresh token** (válido por 7 días) que se guardan junto con el usuario en `localStorage` (`usuario_actual`).
 
 - `src/service/authFetch.js` agrega automáticamente el encabezado `Authorization: Bearer <token>` a **todas** las llamadas a `/api`. Se activa en `src/main.jsx`, así no hay que modificar cada `fetch`.
-- Si el backend responde **401** (el token venció o no es válido), `authFetch.js` borra la sesión y `App.jsx` muestra *"Tu sesión expiró. Inicia sesión nuevamente."* y lleva al login.
+- Si una solicitud protegida responde **401**, `authFetch.js` intenta renovar el access token mediante `/api/v1/auth/refresh` y repetir la solicitud. Si la renovación es rechazada, la sesión expira y se vuelve al login.
 - `src/utils/roles.js` define qué ve cada rol en el panel. Esto solo oculta opciones: **la seguridad real está en el backend**.
 
 | Rol | Al iniciar sesión | Puede ver |
@@ -341,6 +348,8 @@ La versión nueva agrupa sus endpoints en `/api/v1`, por ejemplo:
 - `/api/v1/productos` — catálogo y CRUD de productos.
 - `/api/v1/categorias` — categorías.
 - `/api/v1/usuarios` — registro y acceso de clientes.
+- `POST /api/v1/auth/google` — login y registro automático con Google.
+- `POST /api/v1/auth/refresh` — renovación del access token.
 - `/api/v1/admin` — acceso y perfil del administrador.
 - `/api/v1/admin/usuarios` — gestión de clientes desde administración.
 - `/api/v1/pedidos` — pedidos y proceso de pago simulado.
@@ -356,7 +365,7 @@ Después de iniciar ambos proyectos:
 2. Abrir **http://localhost:5173/** y revisar que aparezcan **27 perfumes**, con sus imágenes.
 3. Probar los filtros de categorías.
 4. Iniciar sesión como administrador con `admin@duoc.cl` y la contraseña configurada durante el primer inicio.
-5. Probar el registro de un cliente y un pedido de ejemplo si es necesario.
+5. Probar el registro tradicional de un cliente, el acceso con una cuenta Google nueva (sin registro previo), cerrar sesión y volver a entrar. Probar un pedido de ejemplo si es necesario.
 6. Crear un vendedor desde **Usuarios** e iniciar sesión con él: debe ver solo **Órdenes** y **Productos**.
 7. Comprobar en Workbench, usando la conexión **Tienda Perfumes**, que los datos se guardan en la base local.
 
@@ -382,7 +391,10 @@ SELECT id, codigo, fecha, estado, total FROM pedidos ORDER BY fecha DESC;
 | Error de conexión con MySQL | Revisar que exista `tienda_perfumes` y que la conexión `Tienda Perfumes` funcione con `tienda_app` y `Root1234`. |
 | El administrador no puede iniciar sesión | Comprobar en Workbench `SELECT correo FROM administradores;`. Si no existe `admin@duoc.cl`, volver a iniciar el backend y **escribir la segunda contraseña** al solicitarla. |
 | Contraseña del administrador incorrecta | No confundir la contraseña MySQL con la del admin; solo coinciden si se configuraron iguales. La contraseña inicial no reemplaza una cuenta ya existente, incluso si un compañero utiliza otra clave como `admin123`. En una base nueva de práctica, usen la que indiquen al iniciar por primera vez. |
-| Vite usa otro puerto | Abrir la URL que indique la terminal; `5173` puede estar ocupado. |
+| Vite usa otro puerto | Para Google, liberar el puerto `5173` o autorizar el nuevo origen y ajustar CORS. |
+| No aparece el botón de Google | Revisar que `.env.local` no esté vacío y que contenga `VITE_GOOGLE_CLIENT_ID`. Reiniciar Vite. |
+| Google devuelve 403: access_denied | Verificar público Externo y que la versión actual del frontend no solicite permisos de dirección ni cumpleaños. |
+| Google no permite crear la cuenta | Comprobar que el backend actualizado esté ejecutándose, tenga `GOOGLE_CLIENT_ID` y que la migración RUN haya terminado correctamente. |
 | Puerto 8080 ocupado | Detener el backend que ya se esté ejecutando antes de iniciar otra instancia. |
 | No se ven fotografías nuevas en otro PC | La carpeta `uploads/productos` del backend no se sincroniza por Git. |
 | Los pedidos no aparecen en el PC de otro compañero | Cada PC tiene su propia base MySQL; GitHub comparte el código, no los datos de cada integrante. |
@@ -400,11 +412,11 @@ Después de terminar y revisar los archivos modificados:
 ```powershell
 git status
 git add README.md
-git commit -m "docs: documentar frontend y API v1"
+git commit -m "docs: actualizar instrucciones de inicio del frontend"
 git push origin main
 ```
 
-**Revisen `git status` antes de hacer `git add .`** para no subir archivos innecesarios, dependencias (`node_modules`), compilaciones (`dist`) ni información privada.
+**Revisen `git status` y `git diff --cached` antes de confirmar cambios** para no subir dependencias (`node_modules`), compilaciones (`dist`), cobertura (`coverage`), `.env.local` ni información privada. No almacenar ningún Client Secret en React. Si se publicó una credencial, hay que revocarla o rotarla.
 
 Los cambios en React se suben al repositorio **`App-Perfume-eva2`**, mientras que los cambios en Java y la carga automática de datos se suben a **`App-Perfume-Backend`**.
 

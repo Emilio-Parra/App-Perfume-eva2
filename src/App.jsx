@@ -1,4 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useReducer, useCallback } from 'react';
+import { AvisoCarrito } from './components/AvisoCarrito';
+import { carritoReducer, estadoCarritoInicial } from './utils/carrito';
 import { Navbar } from './components/Navbar';
 import { ProductoCard } from './components/ProductoCard';
 import { CatalogoPage } from './components/CatalogoPage';
@@ -22,7 +24,6 @@ import { NosotrosPage } from './components/NosotrosPage';
 import { BlogPage } from './components/BlogPage';
 import { BlogDetallePage } from './components/BlogDetallePage';
 import { obtenerBlogs, obtenerBlog } from './data/blogs';
-import { precioFinal, enOferta } from './utils/precios';
 import { EVENTO_SESION_EXPIRADA } from './service/authFetch';
 import { usaPanel } from './utils/roles';
 
@@ -59,10 +60,16 @@ function App() {
     return sesion ? JSON.parse(sesion) : null;
   });
 
-  const [carrito, setCarrito] = useState(() => {
-    const guardado = localStorage.getItem('carrito_perfumes');
-    return guardado ? JSON.parse(guardado) : [];
+  const [estadoCarrito, dispatchCarrito] = useReducer(carritoReducer, null, () => {
+    try {
+      const guardado = JSON.parse(localStorage.getItem('carrito_perfumes') || '[]');
+      return estadoCarritoInicial(Array.isArray(guardado) ? guardado : []);
+    } catch {
+      return estadoCarritoInicial();
+    }
   });
+  const { items: carrito, aviso } = estadoCarrito;
+  const cerrarAviso = useCallback((id) => dispatchCarrito({ tipo: 'cerrar', id }), []);
 
   // Pedido que se está pagando / acaba de pagarse, y si hay un pago en curso
   const [pedidoActual, setPedidoActual] = useState(null);
@@ -142,7 +149,7 @@ function App() {
 
     // Actualizar inmediatamente la interfaz.
     setUsuarioActual(null);
-    setCarrito([]);
+    dispatchCarrito({ tipo: 'vaciar' });
     setPedidoActual(null);
     setProductoSeleccionado(null);
     setBlogSeleccionado(null);
@@ -170,35 +177,21 @@ function App() {
 
 
   const handleAgregarAlCarrito = (producto) => {
-    setCarrito((prev) => {
-      const existe = prev.find((item) => item.id === producto.id);
-      if (existe) {
-        return prev.map((item) =>
-          item.id === producto.id
-            ? { ...item, cantidad: item.cantidad + 1 }
-            : item
-        );
-      }
-      // En el carrito se guarda el precio ya con descuento: así el total y el pedido cobran lo correcto
-      return [...prev, { ...producto, precioOriginal: producto.precio, precio: precioFinal(producto), cantidad: 1 }];
-    });
+    const actual = productos.find(p => p.id === producto.id) || producto;
+    dispatchCarrito({ tipo: 'agregar', producto: actual });
   };
 
-  const handleEliminarDelCarrito = (id) => {
-    setCarrito((prev) => prev.filter((item) => item.id !== id));
-  };
+  const handleEliminarDelCarrito = (id) => dispatchCarrito({ tipo: 'eliminar', id });
+  const handleVaciarCarrito = () => dispatchCarrito({ tipo: 'vaciar' });
 
-  const handleVaciarCarrito = () => {
-    setCarrito([]);
-  };
-
-  // delta = +1 o -1; la cantidad mínima es 1 (para quitar el producto se usa "Eliminar")
   const handleCambiarCantidad = (id, delta) => {
-    setCarrito((prev) =>
-      prev.map((item) =>
-        item.id === id ? { ...item, cantidad: Math.max(1, item.cantidad + delta) } : item
-      )
-    );
+    if (delta > 0) {
+      // Consultar el stock del catálogo actual. El backend vuelve a validarlo al comprar.
+      const producto = productos.find(p => p.id === id);
+      if (producto) handleAgregarAlCarrito(producto);
+    } else {
+      dispatchCarrito({ tipo: 'disminuir', id });
+    }
   };
 
   // ---------- Pago ----------
@@ -213,7 +206,7 @@ function App() {
 
       if (resultado.estado === 'pagado') {
         // El descuento de stock ya fue realizado por Spring Boot.
-        setCarrito([]);
+        dispatchCarrito({ tipo: 'vaciar' });
         setPaginaActual('compra-exitosa');
 
         // Consultar el stock actualizado desde MySQL.
@@ -445,6 +438,7 @@ function App() {
       )}
 
       <Footer onNavegar={handleNavegar} />
+      <AvisoCarrito aviso={aviso} onCerrar={cerrarAviso} onVerCarrito={() => handleNavegar('carrito')} />
     </div>
   );
 }

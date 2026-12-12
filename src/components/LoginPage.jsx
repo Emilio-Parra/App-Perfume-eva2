@@ -144,7 +144,7 @@ export function LoginPage({ onLoginSuccess, onIrARegistro }) {
   };
 
   // Autenticacion Google: se comprueba en Spring Boot y se emiten nuestros JWT.
-  const handleGoogleCredential = async (credential) => {
+  const autenticarGoogle = async (credential) => {
     if (iniciandoSesion) return;
     setErrors({});
     setMensajeExito(false);
@@ -233,6 +233,7 @@ export function LoginPage({ onLoginSuccess, onIrARegistro }) {
                 errors.correo ? 'is-invalid' : ''
               }`}
               id="correoLogin"
+                autoComplete="username"
               placeholder="ejemplo@duoc.cl"
               value={correo}
               onChange={(e) => setCorreo(e.target.value)}
@@ -260,6 +261,7 @@ export function LoginPage({ onLoginSuccess, onIrARegistro }) {
                 errors.password ? 'is-invalid' : ''
               }`}
               id="passLogin"
+                autoComplete="current-password"
               placeholder="••••••••"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -301,7 +303,8 @@ export function LoginPage({ onLoginSuccess, onIrARegistro }) {
 
         <div className="mt-3 text-center">
           <GoogleLoginButton
-            onCredential={handleGoogleCredential}
+            onCredential={autenticarGoogle}
+            disabled={iniciandoSesion}
             onError={(mensaje) => setErrors({ general: mensaje })}
           />
         </div>

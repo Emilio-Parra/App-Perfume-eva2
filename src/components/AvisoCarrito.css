@@ -1,0 +1,15 @@
+/* Aviso flotante: no tapa toda la tienda ni altera el flujo de navegación. */
+.ps-aviso-region { position: fixed; right: 18px; bottom: 18px; z-index: 1080; width: min(360px, calc(100vw - 36px)); pointer-events: none; }
+.ps-aviso-carrito { pointer-events: auto; background: #fff; color: #20252a; border: 1px solid #e5e7eb; border-top: 4px solid #ffc107; border-radius: 14px; padding: 16px; box-shadow: 0 14px 42px #16202d30; animation: ps-aviso-entrada .25s ease-out both; }
+.ps-aviso-cabecera, .ps-aviso-producto { display: flex; align-items: center; gap: 12px; }
+.ps-aviso-cabecera { align-items: flex-start; }
+.ps-aviso-icono { display: grid; place-items: center; flex: 0 0 34px; height: 34px; background: #e4f5ea; color: #187443; border-radius: 50%; font-size: 21px; font-weight: 700; }
+.ps-aviso-textos { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.ps-aviso-textos small { color: #626a73; font-size: .82rem; }
+.ps-aviso-cabecera .btn-close { flex-shrink: 0; font-size: .75rem; }
+.ps-aviso-producto { padding: 12px 0; margin: 12px 0 0; border-top: 1px solid #edf0f2; }
+.ps-aviso-producto img { width: 52px; height: 64px; object-fit: contain; border-radius: 6px; background: #f8f9fa; }
+.ps-aviso-stock .ps-aviso-icono { background: #fff0d0; color: #835200; }
+@keyframes ps-aviso-entrada { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .ps-aviso-carrito { animation: none; } }
+@media print { .ps-aviso-region { display: none !important; } }

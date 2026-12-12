@@ -4,14 +4,16 @@ import React, { useEffect, useRef } from 'react';
 const GOOGLE_CLIENT_ID = (import.meta.env?.VITE_GOOGLE_CLIENT_ID || '').trim();
 const URL_GOOGLE = 'https://accounts.google.com/gsi/client';
 
-export function GoogleLoginButton({ onCredential, onError }) {
+export function GoogleLoginButton({ onCredential, onError, disabled }) {
   const contenedor = useRef(null);
   const credencialActual = useRef(onCredential);
   const errorActual = useRef(onError);
+  const deshabilitado = useRef(disabled);
 
   // La funcion que recibe Google siempre usa los callbacks React mas recientes.
   credencialActual.current = onCredential;
   errorActual.current = onError;
+  deshabilitado.current = disabled;
 
   useEffect(() => {
     if (!GOOGLE_CLIENT_ID) return;
@@ -24,6 +26,7 @@ export function GoogleLoginButton({ onCredential, onError }) {
         client_id: GOOGLE_CLIENT_ID,
         auto_select: false,
         callback: (respuesta) => {
+          if (!montado || deshabilitado.current) return;
           if (!respuesta?.credential) {
             errorActual.current?.('Google no entregó una credencial.');
             return;
@@ -68,5 +71,5 @@ export function GoogleLoginButton({ onCredential, onError }) {
 
   if (!GOOGLE_CLIENT_ID) return null;
 
-  return <div className="d-flex justify-content-center" ref={contenedor} />;
+  return <div className="d-flex justify-content-center" ref={contenedor} style={{ pointerEvents: disabled ? 'none' : 'auto' }} />;
 }

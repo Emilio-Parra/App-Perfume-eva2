@@ -332,6 +332,7 @@ export function RegistroPage({ onIrALogin }) {
                 type="email"
                 className={`form-control ${errors.correo ? 'is-invalid' : ''}`}
                 id="correo"
+                autoComplete="email"
                 placeholder="ejemplo@duoc.cl"
                 value={formData.correo}
                 onChange={handleChange}
@@ -356,6 +357,7 @@ export function RegistroPage({ onIrALogin }) {
                 type="text"
                 className={`form-control ${errors.nombre ? 'is-invalid' : ''}`}
                 id="nombre"
+                autoComplete="given-name"
                 value={formData.nombre}
                 onChange={handleChange}
               />
@@ -379,6 +381,7 @@ export function RegistroPage({ onIrALogin }) {
                 type="text"
                 className={`form-control ${errors.apellido ? 'is-invalid' : ''}`}
                 id="apellido"
+                autoComplete="family-name"
                 value={formData.apellido}
                 onChange={handleChange}
               />
@@ -402,6 +405,7 @@ export function RegistroPage({ onIrALogin }) {
                 type="password"
                 className={`form-control ${errors.pass ? 'is-invalid' : ''}`}
                 id="pass"
+                autoComplete="new-password"
                 placeholder="4 a 10 caracteres"
                 value={formData.pass}
                 onChange={handleChange}
@@ -426,6 +430,7 @@ export function RegistroPage({ onIrALogin }) {
                 type="password"
                 className={`form-control ${errors.passConf ? 'is-invalid' : ''}`}
                 id="passConf"
+                autoComplete="new-password"
                 value={formData.passConf}
                 onChange={handleChange}
               />
@@ -449,6 +454,7 @@ export function RegistroPage({ onIrALogin }) {
                 type="date"
                 className="form-control"
                 id="fechaNac"
+                autoComplete="bday"
                 value={formData.fechaNac}
                 onChange={handleChange}
               />
@@ -465,6 +471,7 @@ export function RegistroPage({ onIrALogin }) {
               <select
                 className={`form-select ${errors.region ? 'is-invalid' : ''}`}
                 id="region"
+                autoComplete="address-level1"
                 value={formData.region}
                 onChange={handleChange}
               >
@@ -501,6 +508,7 @@ export function RegistroPage({ onIrALogin }) {
               <select
                 className={`form-select ${errors.comuna ? 'is-invalid' : ''}`}
                 id="comuna"
+                autoComplete="address-level2"
                 value={formData.comuna}
                 onChange={handleChange}
                 disabled={!formData.region}
@@ -542,6 +550,7 @@ export function RegistroPage({ onIrALogin }) {
                 type="text"
                 className={`form-control ${errors.direccion ? 'is-invalid' : ''}`}
                 id="direccion"
+                autoComplete="street-address"
                 placeholder="Calle, número, depto"
                 value={formData.direccion}
                 onChange={handleChange}

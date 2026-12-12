@@ -24,7 +24,7 @@ export function AdminUsuarios({ usuarios, usuarioActual, onNuevo, onEditar, onHi
             {filtrados.length === 0 && <tr><td colSpan="5" className="text-center text-muted py-4">No hay usuarios que mostrar.</td></tr>}
             {filtrados.map((u) => (
               <tr key={u.correo}>
-                <td>{u.rut}</td>
+                <td>{u.rut || <span className="text-muted">Pendiente</span>}</td>
                 <td>{u.nombre} {u.apellido}</td>
                 <td>{u.correo}</td>
                 <td><span className={`badge text-bg-${u.rol === 'admin' ? 'warning' : u.rol === 'vendedor' ? 'info' : 'secondary'}`}>{u.rol || 'cliente'}</span></td>

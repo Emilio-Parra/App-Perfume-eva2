@@ -41,12 +41,14 @@ export function Navbar({
   };
 
   return (
-    <nav className="navbar navbar-expand-lg navbar-dark bg-dark sticky-top no-print">
+    <header className="sticky-top no-print">
+    <nav className="navbar navbar-expand-lg navbar-dark bg-dark" aria-label="Navegación principal">
       <div className="container-fluid">
         <a 
           className="navbar-brand fw-bold text-warning d-flex align-items-center gap-2"
           style={{ cursor: 'pointer' }}
-          onClick={() => handleNavClick('inicio')}
+          href="#inicio"
+          onClick={(e) => { e.preventDefault(); handleNavClick('inicio'); }}
         >
           ✨ Perfumes Store
         </a>
@@ -68,12 +70,14 @@ export function Navbar({
           <ul className="navbar-nav me-auto mb-2 mb-lg-0 mt-2 mt-lg-0">
             {ENLACES.map(({ pagina, etiqueta }) => (
               <li className="nav-item" key={pagina}>
-                <button
-                  className={`nav-link btn btn-link text-decoration-none text-start w-100 ${paginaActual === pagina ? 'active fw-bold text-warning' : ''}`}
-                  onClick={() => handleNavClick(pagina)}
+                <a
+                  className={`nav-link text-decoration-none ${paginaActual === pagina ? 'active fw-bold text-warning' : ''}`}
+                  href={`#${pagina}`}
+                  aria-current={paginaActual === pagina ? 'page' : undefined}
+                  onClick={(e) => { e.preventDefault(); handleNavClick(pagina); }}
                 >
                   {etiqueta}
-                </button>
+                </a>
               </li>
             ))}
           </ul>
@@ -139,5 +143,6 @@ export function Navbar({
         </div>
       </div>
     </nav>
+    </header>
   );
 }
